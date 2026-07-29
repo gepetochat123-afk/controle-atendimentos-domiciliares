@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f766e">
+  <title>Controle de Atendimentos Domiciliares</title>
+  <style>
+    :root {
+      --ink: #16302d;
+      --muted: #647875;
+      --paper: #ffffff;
+      --canvas: #f3f8f7;
+      --line: #d9e6e3;
+      --brand: #0f766e;
+      --brand-dark: #0a5d57;
+      --brand-soft: #dff3ef;
+      --danger: #b42318;
+      --shadow: 0 14px 38px rgba(19, 71, 65, .09);
+      --radius: 18px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 100% 0, #d9f0ec 0, transparent 32rem),
+        var(--canvas);
+      font: 15px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    .shell { width: min(1180px, calc(100% - 32px)); margin: 0 auto; padding: 38px 0 56px; }
+    header { display: flex; justify-content: space-between; gap: 24px; align-items: end; margin-bottom: 26px; }
+    .eyebrow { margin: 0 0 6px; color: var(--brand); font-weight: 800; letter-spacing: .09em; text-transform: uppercase; font-size: 12px; }
+    h1 { max-width: 720px; margin: 0; font-size: clamp(28px, 5vw, 46px); line-height: 1.05; letter-spacing: -.045em; }
+    .subtitle { margin: 12px 0 0; color: var(--muted); max-width: 680px; }
+    .privacy { max-width: 260px; padding: 12px 14px; border: 1px solid #b8dcd6; border-radius: 14px; background: rgba(255,255,255,.7); color: #37635e; font-size: 13px; }
+    .grid { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 22px; align-items: start; }
+    .card { background: var(--paper); border: 1px solid rgba(15,118,110,.12); border-radius: var(--radius); box-shadow: var(--shadow); }
+    .panel { padding: 24px; position: sticky; top: 18px; }
+    .panel h2, .records h2 { margin: 0; font-size: 20px; letter-spacing: -.02em; }
+    .hint { margin: 5px 0 20px; color: var(--muted); font-size: 13px; }
+    label { display: block; margin-bottom: 7px; font-weight: 750; font-size: 13px; }
+    .field { margin-bottom: 17px; }
+    input {
+      width: 100%; min-height: 46px; padding: 10px 13px;
+      border: 1px solid #c8d8d5; border-radius: 11px; outline: 0; color: var(--ink); background: white;
+    }
+    input:focus { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(15,118,110,.13); }
+    .primary {
+      width: 100%; min-height: 48px; border: 0; border-radius: 12px;
+      background: var(--brand); color: white; font-weight: 800;
+    }
+    .primary:hover { background: var(--brand-dark); }
+    .secondary, .ghost {
+      min-height: 40px; border-radius: 10px; border: 1px solid #c8d8d5; background: white; color: var(--ink); font-weight: 700; padding: 8px 12px;
+    }
+    .secondary:hover, .ghost:hover { border-color: var(--brand); color: var(--brand); }
+    .cancel { display: none; margin-top: 9px; width: 100%; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 18px; }
+    .stat { padding: 18px 20px; }
+    .stat span { display: block; color: var(--muted); font-size: 12px; font-weight: 750; text-transform: uppercase; letter-spacing: .06em; }
+    .stat strong { display: block; margin-top: 5px; font-size: 30px; line-height: 1; }
+    .records { overflow: hidden; }
+    .records-head { display: flex; justify-content: space-between; gap: 18px; align-items: center; padding: 22px 22px 17px; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+    .filters { display: grid; grid-template-columns: 1.5fr 1fr 1fr auto; gap: 10px; padding: 0 22px 18px; }
+    .filters input { min-height: 42px; }
+    .table-wrap { overflow-x: auto; border-top: 1px solid var(--line); }
+    table { width: 100%; border-collapse: collapse; min-width: 600px; }
+    th, td { padding: 14px 22px; text-align: left; border-bottom: 1px solid #edf2f1; }
+    th { color: var(--muted); background: #f8fbfa; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+    td:first-child { width: 150px; white-space: nowrap; }
+    tr:last-child td { border-bottom: 0; }
+    .row-actions { display: flex; justify-content: flex-end; gap: 6px; }
+    .mini { border: 0; background: transparent; color: var(--brand); font-weight: 750; padding: 6px 8px; border-radius: 8px; }
+    .mini:hover { background: var(--brand-soft); }
+    .mini.danger { color: var(--danger); }
+    .empty { padding: 48px 24px; text-align: center; color: var(--muted); }
+    .empty strong { display: block; color: var(--ink); font-size: 17px; margin-bottom: 4px; }
+    .footer-note { margin: 16px 4px 0; color: var(--muted); font-size: 12px; text-align: right; }
+    .toast {
+      position: fixed; right: 22px; bottom: 22px; z-index: 10; max-width: min(360px, calc(100% - 44px));
+      padding: 12px 16px; border-radius: 12px; background: #173f3a; color: white; box-shadow: var(--shadow);
+      transform: translateY(18px); opacity: 0; pointer-events: none; transition: .2s ease;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    @media (max-width: 850px) {
+      header { align-items: start; flex-direction: column; }
+      .privacy { max-width: none; }
+      .grid { grid-template-columns: 1fr; }
+      .panel { position: static; }
+    }
+    @media (max-width: 620px) {
+      .shell { width: min(100% - 22px, 1180px); padding-top: 24px; }
+      .stats { grid-template-columns: 1fr; gap: 9px; }
+      .stat { display: flex; justify-content: space-between; align-items: center; }
+      .stat strong { margin: 0; }
+      .records-head { align-items: start; flex-direction: column; }
+      .actions { justify-content: flex-start; }
+      .filters { grid-template-columns: 1fr 1fr; }
+      .filters .search { grid-column: 1 / -1; }
+      .filters button { grid-column: 1 / -1; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div>
+        <p class="eyebrow">Registro local</p>
+        <h1>Atendimentos domiciliares</h1>
+        <p class="subtitle">Cadastre cada visita, acompanhe os totais e gere um relatório do período em poucos cliques.</p>
+      </div>
+      <div class="privacy">🔒 Os dados ficam armazenados somente neste navegador.</div>
+    </header>
+
+    <section class="grid">
+      <form class="card panel" id="form">
+        <h2 id="form-title">Novo atendimento</h2>
+        <p class="hint">Preencha os dois campos para incluir uma visita.</p>
+        <div class="field">
+          <label for="date">Data do atendimento</label>
+          <input id="date" name="date" type="date" required>
+        </div>
+        <div class="field">
+          <label for="patient">Nome do paciente</label>
+          <input id="patient" name="patient" type="text" maxlength="120" placeholder="Ex.: Maria da Silva" autocomplete="off" required>
+        </div>
+        <button class="primary" id="submit" type="submit">Registrar atendimento</button>
+        <button class="secondary cancel" id="cancel-edit" type="button">Cancelar edição</button>
+      </form>
+
+      <div>
+        <section class="stats" aria-label="Resumo dos atendimentos">
+          <div class="card stat"><span>No período</span><strong id="total-filtered">0</strong></div>
+          <div class="card stat"><span>Pacientes</span><strong id="unique-patients">0</strong></div>
+          <div class="card stat"><span>Neste mês</span><strong id="month-total">0</strong></div>
+        </section>
+
+        <section class="card records">
+          <div class="records-head">
+            <div>
+              <h2>Histórico</h2>
+              <p class="hint" id="result-label" style="margin-bottom:0">Nenhum registro</p>
+            </div>
+            <div class="actions">
+              <button class="ghost" id="backup" type="button">Salvar backup</button>
+              <button class="ghost" id="restore" type="button">Importar backup</button>
+              <button class="secondary" id="export" type="button">Exportar CSV</button>
+              <input id="restore-file" type="file" accept="application/json,.json" hidden>
+            </div>
+          </div>
+          <div class="filters">
+            <input class="search" id="search" type="search" placeholder="Pesquisar paciente" aria-label="Pesquisar paciente">
+            <input id="start-date" type="date" aria-label="Data inicial">
+            <input id="end-date" type="date" aria-label="Data final">
+            <button class="ghost" id="clear-filters" type="button">Limpar filtros</button>
+          </div>
+          <div class="table-wrap" id="table-wrap"></div>
+        </section>
+        <p class="footer-note">Faça backups regularmente para evitar perda de dados.</p>
+      </div>
+    </section>
+  </main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      "use strict";
+      const STORAGE_KEY = "atendimentos-domiciliares-v1";
+      const $ = (selector) => document.querySelector(selector);
+      const elements = {
+        form: $("#form"), date: $("#date"), patient: $("#patient"), submit: $("#submit"),
+        cancel: $("#cancel-edit"), formTitle: $("#form-title"), search: $("#search"),
+        start: $("#start-date"), end: $("#end-date"), clear: $("#clear-filters"),
+        table: $("#table-wrap"), filtered: $("#total-filtered"), unique: $("#unique-patients"),
+        month: $("#month-total"), result: $("#result-label"), export: $("#export"),
+        backup: $("#backup"), restore: $("#restore"), restoreFile: $("#restore-file"), toast: $("#toast")
+      };
+      let records = loadRecords();
+      let editingId = null;
+
+      function loadRecords() {
+        try {
+          const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+          return Array.isArray(data) ? data.filter(validRecord) : [];
+        } catch { return []; }
+      }
+      function validRecord(item) {
+        return item && typeof item.id === "string" && /^\d{4}-\d{2}-\d{2}$/.test(item.date) && typeof item.patient === "string";
+      }
+      function saveRecords() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      }
+      function todayLocal() {
+        const now = new Date();
+        return `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`;
+      }
+      function formatDate(date) {
+        const [year, month, day] = date.split("-");
+        return `${day}/${month}/${year}`;
+      }
+      function formatWeekday(date) {
+        const label = new Date(`${date}T12:00:00`).toLocaleDateString("pt-BR", { weekday: "long" });
+        return label.charAt(0).toUpperCase() + label.slice(1);
+      }
+      function normalizeName(name) {
+        return name.trim().replace(/\s+/g, " ");
+      }
+      function escapeHtml(value) {
+        return value.replace(/[&<>"']/g, char => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#039;" }[char]));
+      }
+      function getFiltered() {
+        const query = elements.search.value.trim().toLocaleLowerCase("pt-BR");
+        return records
+          .filter(item => !query || item.patient.toLocaleLowerCase("pt-BR").includes(query))
+          .filter(item => !elements.start.value || item.date >= elements.start.value)
+          .filter(item => !elements.end.value || item.date <= elements.end.value)
+          .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt));
+      }
+      function render() {
+        const filtered = getFiltered();
+        const currentMonth = todayLocal().slice(0, 7);
+        elements.filtered.textContent = filtered.length;
+        elements.unique.textContent = new Set(filtered.map(item => item.patient.toLocaleLowerCase("pt-BR"))).size;
+        elements.month.textContent = records.filter(item => item.date.startsWith(currentMonth)).length;
+        elements.result.textContent = filtered.length === 1 ? "1 atendimento encontrado" : `${filtered.length} atendimentos encontrados`;
+
+        if (!filtered.length) {
+          elements.table.innerHTML = `<div class="empty"><strong>Nenhum atendimento encontrado</strong>Cadastre uma visita ou ajuste os filtros.</div>`;
+          return;
+        }
+        const rows = filtered.map(item => `
+          <tr>
+            <td>${formatDate(item.date)}</td>
+            <td>${formatWeekday(item.date)}</td>
+            <td><strong>${escapeHtml(item.patient)}</strong></td>
+            <td>
+              <div class="row-actions">
+                <button class="mini" data-edit="${item.id}" type="button">Editar</button>
+                <button class="mini danger" data-delete="${item.id}" type="button">Excluir</button>
+              </div>
+            </td>
+          </tr>`).join("");
+        elements.table.innerHTML = `
+          <table>
+            <thead><tr><th>Data</th><th>Dia da semana</th><th>Paciente</th><th style="text-align:right">Ações</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>`;
+      }
+      function showToast(message) {
+        elements.toast.textContent = message;
+        elements.toast.classList.add("show");
+        clearTimeout(showToast.timer);
+        showToast.timer = setTimeout(() => elements.toast.classList.remove("show"), 2600);
+      }
+      function resetForm() {
+        editingId = null;
+        elements.form.reset();
+        elements.date.value = todayLocal();
+        elements.formTitle.textContent = "Novo atendimento";
+        elements.submit.textContent = "Registrar atendimento";
+        elements.cancel.style.display = "none";
+      }
+      function download(filename, content, type) {
+        const blob = new Blob(["\uFEFF", content], { type });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url; link.download = filename; link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      elements.form.addEventListener("submit", event => {
+        event.preventDefault();
+        const date = elements.date.value;
+        const patient = normalizeName(elements.patient.value);
+        if (!date || !patient) return;
+        if (editingId) {
+          const item = records.find(record => record.id === editingId);
+          if (item) { item.date = date; item.patient = patient; }
+          showToast("Atendimento atualizado.");
+        } else {
+          records.push({
+            id: crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`,
+            date, patient, createdAt: new Date().toISOString()
+          });
+          showToast("Atendimento registrado.");
+        }
+        saveRecords(); resetForm(); render(); elements.patient.focus();
+      });
+
+      elements.table.addEventListener("click", event => {
+        const editButton = event.target.closest("[data-edit]");
+        const deleteButton = event.target.closest("[data-delete]");
+        if (editButton) {
+          const item = records.find(record => record.id === editButton.dataset.edit);
+          if (!item) return;
+          editingId = item.id; elements.date.value = item.date; elements.patient.value = item.patient;
+          elements.formTitle.textContent = "Editar atendimento"; elements.submit.textContent = "Salvar alterações";
+          elements.cancel.style.display = "block"; elements.patient.focus();
+          if (window.innerWidth < 851) elements.form.scrollIntoView({ behavior: "smooth" });
+        }
+        if (deleteButton) {
+          const item = records.find(record => record.id === deleteButton.dataset.delete);
+          if (item && confirm(`Excluir o atendimento de ${item.patient} em ${formatDate(item.date)}?`)) {
+            records = records.filter(record => record.id !== item.id);
+            saveRecords(); if (editingId === item.id) resetForm(); render(); showToast("Atendimento excluído.");
+          }
+        }
+      });
+
+      [elements.search, elements.start, elements.end].forEach(input => input.addEventListener("input", render));
+      elements.cancel.addEventListener("click", resetForm);
+      elements.clear.addEventListener("click", () => {
+        elements.search.value = ""; elements.start.value = ""; elements.end.value = ""; render();
+      });
+      elements.export.addEventListener("click", () => {
+        const filtered = getFiltered();
+        if (!filtered.length) return showToast("Não há registros para exportar.");
+        const csv = ["Data;Dia da semana;Paciente", ...filtered.map(item => `${formatDate(item.date)};${formatWeekday(item.date)};"${item.patient.replace(/"/g, '""')}"`)].join("\r\n");
+        download(`atendimentos-${todayLocal()}.csv`, csv, "text/csv;charset=utf-8");
+        showToast("Relatório CSV gerado.");
+      });
+      elements.backup.addEventListener("click", () => {
+        download(`backup-atendimentos-${todayLocal()}.json`, JSON.stringify(records, null, 2), "application/json");
+        showToast("Backup salvo.");
+      });
+      elements.restore.addEventListener("click", () => elements.restoreFile.click());
+      elements.restoreFile.addEventListener("change", async () => {
+        const file = elements.restoreFile.files[0];
+        if (!file) return;
+        try {
+          const imported = JSON.parse(await file.text());
+          if (!Array.isArray(imported) || !imported.every(validRecord)) throw new Error();
+          if (records.length && !confirm("A importação substituirá os registros atuais. Deseja continuar?")) return;
+          records = imported; saveRecords(); resetForm(); render(); showToast("Backup importado com sucesso.");
+        } catch { alert("Este arquivo de backup não é válido."); }
+        finally { elements.restoreFile.value = ""; }
+      });
+
+      elements.date.value = todayLocal();
+      render();
+    })();
+  </script>
+</body>
+</html>
